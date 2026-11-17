@@ -1,0 +1,131 @@
+# MBTA-AI
+
+Plan a new Boston subway line from scratch using search over
+census tracts and the travel demand between them.
+
+CS 4100 final project (team MBTAI: Luis Sarmiento, Hanning Lu, Karim Camara). The existing MBTA lines are not part of the model yet.
+
+
+### Data format
+
+`districts.csv`: `id,name,x,y` (x and y in km). `trips.csv`: `origin_id,dest_id,trips`
+(average trips per day, directed; missing pairs count as 0).
+
+```bash
+python main.py --tracts data/districts.csv --trips data/trips.csv --start 0 -f greedySearch -H tripsHeuristic
+```
+
+The sample files in `data/` are small. The real files built from LODES are in `data/processed/`, so pass those paths to run on the full data.
+
+## Data pipeline
+
+This part turns LODES commuting data into the two files the search code reads.
+
+### Quick start
+
+```
+make setup    # install pandas and numpy
+make all      # download inputs, build outputs, run tests
+```
+
+### Pipeline
+
+| Command | What it does |
+|---|---|
+| `make setup` | Installs the pinned dependencies in `requirements.txt` (pandas 2.3.2, numpy 2.3.3). |
+| `make fetch` | Downloads the LODES inputs into `data/raw/` with `scripts/fetch_raw.sh`. Files that already exist are skipped, and both archives are integrity-checked. |
+| `make build` | Runs `scripts/parse_data.py` on `data/raw/` and writes the four outputs to `data/processed/`. Fetches the inputs first if they are missing. |
+| `make test` | Runs the test suite in `tests/`. |
+| `make all` | `fetch`, `build`, then `test`. |
+| `make clean` | Deletes the generated files in `data/processed/`. Raw inputs are kept. |
+
+Run `make help` for the list. The Makefile accepts `PYTHON=python3.13` to choose a different interpreter.
+
+#### Outputs (`data/processed/`)
+
+| File | Contents |
+|---|---|
+| `districts.csv` | `id,name,x,y`: one row per district (census tract), ids 0..N-1. `x`, `y` are km from the south-west corner. |
+| `trips.csv` | `origin_id,dest_id,trips`: average one-way home-to-work trips on a typical workday. |
+| `district_lookup.csv` | Traceability: district id to tract GEOID, latitude/longitude, residents, workplaces, distance from center. |
+| `build_metadata.json` | Every parameter and count used, for the report. |
+
+`districts.csv` and `trips.csv` are the spec files the search code reads. Do not change their columns without agreeing with the search code.
+
+Spec rules:
+- Ids are whole numbers 0, 1, 2, ... with no gaps.
+- `x` and `y` are km (east-west, north-south), with the origin at the south-west corner of the districts.
+- `trips.csv` lists each origin-destination pair once. A to B and B to A are separate rows and are not added together.
+- Pairs with zero trips may be omitted. No row has origin equal to destination.
+- Every id in `trips.csv` exists in `districts.csv`. Plain numbers only: no commas in numbers, no blank cells.
+
+#### Options
+
+`scripts/parse_data.py` takes these flags. Pass them directly to the script; the Makefile uses the defaults.
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--commutes` | (required) | LODES OD file |
+| `--crosswalk` | (required) | LODES geography crosswalk |
+| `--out-dir` | `data/processed` | Where to write outputs |
+| `--radius-km` | `5.0` | Keep tracts within this distance of the center |
+| `--center-latitude` | `42.3601` | Approximate downtown Boston |
+| `--center-longitude` | `-71.0589` | Approximate downtown Boston |
+
+The 5 km default gives 143 districts. 8 km gives 277. The radius is still an open decision.
+
+#### Data sources
+
+Source: U.S. Census Bureau, LEHD Origin-Destination Employment Statistics (LODES), Massachusetts, 2023, primary jobs (JT01), `main` file (Massachusetts residents working in Massachusetts).
+
+| File | URL |
+|---|---|
+| `ma_od_main_JT01_2023.csv.gz` | https://lehd.ces.census.gov/data/lodes/LODES8/ma/od/ma_od_main_JT01_2023.csv.gz |
+| `ma_xwalk.csv.gz` | https://lehd.ces.census.gov/data/lodes/LODES8/ma/ma_xwalk.csv.gz |
+| `version.txt` | https://lehd.ces.census.gov/data/lodes/LODES8/ma/version.txt |
+
+Citation (Census Bureau format):
+
+> U.S. Census Bureau, "ma_od_main_JT01_2023", LEHD Origin-Destination Employment Statistics, Data Vintage 20261014_0725 (Release Format Version 8.5), https://lehd.ces.census.gov/data/lodes, accessed on {date downloaded}.
+
+Replace `{date downloaded}` with the date you ran `make fetch`.
+
+#### Notes on the data
+
+- Geocodes are read as strings. They are 11 to 15 digit codes.
+- A block's tract comes from the crosswalk's `trct` column (`tract_id` in the code), not the first 11 digits of the block code. 44 of 107,278 blocks disagree.
+- The data uses 2020 census blocks. Any geography joined later must be the 2020 vintage.
+- The raw files are gitignored (`data/raw/`). The outputs in `data/processed/` are committed.
+
+#### Files
+
+```
+scripts/parse_data.py      pipeline
+scripts/fetch_raw.sh       downloads and verifies the LODES inputs
+Makefile                   common commands
+requirements.txt           Python dependencies
+tests/test_parse_data.py   test suite
+data/raw/                  LODES inputs (gitignored)
+data/processed/            outputs (committed)
+```
+
+#### Tests
+
+`make test` runs 20 tests:
+
+- Spec rules: ids are 0..N-1, names are unique and comma-free, no blank cells, no self-trips, no duplicate pairs, every trip id exists in `districts.csv`.
+- Projection: x, y convert back to the lookup's latitude/longitude within about 1 m.
+- Metadata: counts agree with the files.
+- Regression: a rebuild from `data/raw/` matches the committed outputs exactly. This test is skipped if the raw files are missing.
+
+#### Reference results (5 km)
+
+143 districts, 10,318 trip rows, 114,264 trips per day, 3.76% of statewide commuter flows.
+
+| Radius | Districts | Trip rows | Trips per day | Share of statewide flows |
+|---|---|---|---|---|
+| 3 km | 70 | 2,738 | 42,450 | 1.40% |
+| **5 km** | **143** | **10,318** | **114,264** | **3.76%** |
+| 8 km | 277 | 34,902 | 281,939 | 9.27% |
+
+Statewide totals: 2,780,041 block pairs, 3,041,932 jobs, 1,620 tracts.
