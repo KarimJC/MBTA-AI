@@ -1,0 +1,17 @@
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Raw LODES downloads (make fetch)
+data/raw/
+
+# Annealing output (make anneal)
+proposed-line.svg
+
+# Local environment / OS
+.venv/
+venv/
+.DS_Store
+
+# Pipeline outputs (make build)
+data/processed/

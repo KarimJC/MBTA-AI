@@ -27,13 +27,13 @@ class Map:
         """
         Returns directed trips/day origin -> dest (0 if the pair is missing).
         """
-        return self.travel[(origin, dest)]
+        return self.travel.get((origin, dest), 0)
 
     def getTotalTrips(self, a, b):
         """
         Returns trips/day in both directions between tracts a and b.
         """
-        return self.travel[(a, b)] + (self.travel[(b, a)])
+        return self.getTrips(a, b) + self.getTrips(b, a)
 
     def getSuccessors(self, state):
         """
@@ -49,5 +49,5 @@ class Map:
         successors = {}
         for curState in self.states:
             successors[curState] = [s for s in self.states
-                                    if (s.id != curState and util.distance(curState, s) <= 5)]
+                                    if s.id != curState.id and util.distance(curState, s) <= self.radius]
         return successors

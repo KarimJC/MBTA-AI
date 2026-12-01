@@ -61,11 +61,11 @@ def getMapWalkingTimeTotal(walkingTravelTime: dict[tuple[int, int], float]) -> f
 
         Returns a float of total walking time on the entire map, this is used in heuristics
     """
-    sum = 0
+    total = 0.0
     for route in walkingTravelTime:
-        sum += walkingTravelTime[route]
+        total += walkingTravelTime[route]
 
-    return sum
+    return total
 
 
 def lineLength(stations):
@@ -74,7 +74,17 @@ def lineLength(stations):
 
     Returns the total track length of a line visiting `stations` in order, in km.
     """
-    raiseNotDefined()
+    return sum(distance(a, b) for a, b in zip(stations, stations[1:]))
+
+def turn_degrees(previous: State, station: State, following: State) -> float:
+    """Return the change from incoming to outgoing heading in degrees (absolute value)."""
+    incoming_x = station.x - previous.x
+    incoming_y = station.y - previous.y
+    outgoing_x = following.x - station.x
+    outgoing_y = following.y - station.y
+    cross = incoming_x * outgoing_y - incoming_y * outgoing_x
+    dot = incoming_x * outgoing_x + incoming_y * outgoing_y
+    return math.degrees(math.atan2(abs(cross), dot))
 
 
 """
