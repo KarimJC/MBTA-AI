@@ -7,24 +7,11 @@ from typing import TypeAlias
 from state import State
 from subwayMap import Map
 from subwayProblems import SubwayLineProblem
-from util import distance, lineLength
-
+from util import distance, lineLength, turn_degrees
 
 MAX_TURN_DEGREES = 30.0
 Line: TypeAlias = tuple[State, ...]
 AnnealingResult: TypeAlias = tuple[Line, float]
-
-
-def turn_degrees(previous: State, station: State, following: State) -> float:
-    """Return the change from incoming to outgoing heading in degrees (absolute value)."""
-    incoming_x = station.x - previous.x
-    incoming_y = station.y - previous.y
-    outgoing_x = following.x - station.x
-    outgoing_y = following.y - station.y
-    cross = incoming_x * outgoing_y - incoming_y * outgoing_x
-    dot = incoming_x * outgoing_x + incoming_y * outgoing_y
-    return math.degrees(math.atan2(abs(cross), dot))
-
 
 def propose_line(
     line: Line,

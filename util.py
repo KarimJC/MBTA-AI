@@ -76,6 +76,16 @@ def lineLength(stations):
     """
     return sum(distance(a, b) for a, b in zip(stations, stations[1:]))
 
+def turn_degrees(previous: State, station: State, following: State) -> float:
+    """Return the change from incoming to outgoing heading in degrees (absolute value)."""
+    incoming_x = station.x - previous.x
+    incoming_y = station.y - previous.y
+    outgoing_x = following.x - station.x
+    outgoing_y = following.y - station.y
+    cross = incoming_x * outgoing_y - incoming_y * outgoing_x
+    dot = incoming_x * outgoing_x + incoming_y * outgoing_y
+    return math.degrees(math.atan2(abs(cross), dot))
+
 
 """
  Data structures useful for implementing search algorithms.
