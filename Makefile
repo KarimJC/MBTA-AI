@@ -6,11 +6,11 @@ COMMUTES = $(RAW_DIR)/ma_od_main_JT01_2023.csv.gz
 CROSSWALK = $(RAW_DIR)/ma_xwalk.csv.gz
 PROCESSED = $(OUTPUT_DIR)/districts.csv $(OUTPUT_DIR)/trips.csv
 
-# Simulated annealing defaults (override on the command line, e.g. make anneal SEED=42)
+# Search defaults (override on the command line, e.g. make anneal SEED=42)
 SEED ?= 0
-SVG ?= proposed-line.svg
+SVG ?= output/proposed-line.svg
 
-.PHONY: help setup fetch build test all clean anneal
+.PHONY: help setup fetch build test all clean anneal greedy
 
 help:
 	@echo "make setup   install Python dependencies (requirements.txt)"
@@ -18,7 +18,8 @@ help:
 	@echo "make build   build districts/trips/lookup/metadata into data/processed/"
 	@echo "make test    run the test suite"
 	@echo "make all     fetch, build, test"
-	@echo "make anneal  run simulated annealing (SEED=0 SVG=proposed-line.svg)"
+	@echo "make anneal  run simulated annealing (SEED=0 SVG=output/proposed-line.svg)"
+	@echo "make greedy  run greedy search (SVG=output/proposed-line.svg)"
 	@echo "make clean   delete generated files in data/processed/"
 
 setup:
@@ -42,7 +43,10 @@ test:
 all: fetch build test
 
 anneal: $(PROCESSED)
-	$(PYTHON) main.py --seed $(SEED) --svg $(SVG)
+	$(PYTHON) src/main.py --seed $(SEED) --svg $(SVG)
+
+greedy: $(PROCESSED)
+	$(PYTHON) src/main.py --algorithm greedy --svg $(SVG)
 
 clean:
 	rm -f $(OUTPUT_DIR)/districts.csv $(OUTPUT_DIR)/trips.csv $(OUTPUT_DIR)/district_lookup.csv $(OUTPUT_DIR)/build_metadata.json

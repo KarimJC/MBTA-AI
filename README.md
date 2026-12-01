@@ -12,7 +12,8 @@ CS 4100 final project (team MBTAI: Luis Sarmiento, Hanning Lu, Karim Camara). Th
 (average trips per day, directed; missing pairs count as 0).
 
 ```bash
-python main.py --seed 0 --svg proposed-line.svg
+python src/main.py --seed 0 --svg output/proposed-line.svg              # simulated annealing
+python src/main.py --algorithm greedy --svg output/greedy-line.svg      # greedy search
 ```
 
 The optimizer defaults to the Boston data in `data/processed/` (run `make build` first; `make anneal` does this automatically). It maximizes the
@@ -27,6 +28,13 @@ spacing (1.5 km and 0.8 km by default), `--max-turn` to set the turn limit
 (30° by default), and `--max-stations` to set the station limit (10 by
 default). Use `--start` to fix the first station by tract ID, and
 `--seed`, `--iterations`, and `--restarts` to control the annealing run.
+
+`--algorithm greedy` runs greedy best-first search (`greedy.py`) instead. From
+each start it keeps extending the line that leaves the least walking time
+unsaved, backing up when a line dead-ends, and keeps the start whose line
+saves the most person-hours per day (`travelTimeModel.py`). Use
+`--max-expansions` to cap the lines expanded per start (2000 by default).
+`make greedy` runs it on the Boston data.
 For the small example, pass `--tracts data/districts.csv --trips data/trips.csv`.
 
 ## Data pipeline
@@ -112,6 +120,17 @@ Replace `{date downloaded}` with the date you ran `make fetch`.
 #### Files
 
 ```
+src/main.py                command line: runs annealing or greedy
+src/annealing.py           simulated annealing
+src/greedy.py              greedy best-first search
+src/search.py              search problem interface, UCS / A* / beam (to do)
+src/subwayProblems.py      line rules, step cost, heuristics
+src/subwayMap.py           tracts, trips, nearby tracts
+src/travelTimeModel.py     person-hours saved by a line
+src/dataParser.py          reads districts.csv and trips.csv
+src/line_svg.py            draws a line as an SVG map
+src/state.py, src/util.py  tract State and shared helpers
+output/                    generated SVG maps (gitignored)
 scripts/parse_data.py      pipeline
 scripts/fetch_raw.sh       downloads and verifies the LODES inputs
 Makefile                   common commands

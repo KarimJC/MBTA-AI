@@ -3,6 +3,7 @@ import math
 from pathlib import Path
 
 from annealing import anneal_line
+from greedy import MAX_EXPANSIONS, greedy_line
 from subwayProblems import MAX_TURN_DEGREES, MIN_RADIUS_KM
 from dataParser import parseTracts, parseTrips
 from line_svg import write_line_svg
@@ -12,6 +13,8 @@ from util import lineLength
 
 def main():
     parser = argparse.ArgumentParser(description="Optimize a proposed Boston subway line.")
+    parser.add_argument("--algorithm", choices=("anneal", "greedy"), default="anneal",
+                        help="search method (default: anneal)")
     parser.add_argument("--tracts", default="data/processed/districts.csv")
     parser.add_argument("--trips", default="data/processed/trips.csv")
     parser.add_argument("--start", type=int, help="fix the first station to this tract ID")
@@ -21,15 +24,20 @@ def main():
     parser.add_argument("--max-turn", type=float, default=MAX_TURN_DEGREES,
                         help="maximum turn at a station in degrees")
     parser.add_argument("--max-stations", type=int, default=10)
+    parser.add_argument("--max-expansions", type=int, default=MAX_EXPANSIONS,
+                        help="greedy: lines expanded per start before giving up")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--iterations", type=int, default=5000, help="proposals per restart")
     parser.add_argument("--restarts", type=int, default=8)
-    parser.add_argument("--svg", type=Path, help="write the route map to this path")
+    parser.add_argument("--svg", type=Path,
+                        help="write the route map to this path, e.g. output/line.svg")
     args = parser.parse_args()
 
     for flag, value in (("--max-radius", args.max_radius), ("--min-radius", args.min_radius)):
         if value is not None and (not math.isfinite(value) or value <= 0):
             parser.error(f"{flag} must be finite and positive")
+    if args.max_expansions < 1:
+        parser.error("--max-expansions must be at least 1")
 
     try:
         states = parseTracts(args.tracts)
@@ -38,18 +46,28 @@ def main():
             parser.error("--start must be a tract ID from the input data")
         subway_map = Map(states, travel, args.max_radius)
         start = subway_map.getState(args.start) if args.start is not None else None
-        line, score = anneal_line(
-            subway_map, args.max_stations, start=start,
-            seed=args.seed, iterations=args.iterations, restarts=args.restarts,
-            min_radius_km=args.min_radius, max_turn_degrees=args.max_turn,
-        )
+        # Run the chosen algorithm. Each reports its own kind of score.
+        if args.algorithm == "greedy":
+            line, score = greedy_line(
+                subway_map, args.max_stations, start=start,
+                min_radius_km=args.min_radius, max_turn_degrees=args.max_turn,
+                max_expansions=args.max_expansions,
+            )
+            score_label = "person-hours/day saved"
+        else:
+            line, score = anneal_line(
+                subway_map, args.max_stations, start=start,
+                seed=args.seed, iterations=args.iterations, restarts=args.restarts,
+                min_radius_km=args.min_radius, max_turn_degrees=args.max_turn,
+            )
+            score_label = "commute trips/day between station tracts"
         if args.svg is not None:
-            write_line_svg(args.svg, states, line, score)
+            write_line_svg(args.svg, states, line, score, score_label)
     except (OSError, ValueError) as error:
         parser.error(str(error))
 
     print(" -> ".join(str(station) for station in line))
-    print(f"{score:,.0f} commute trips/day between station tracts, "
+    print(f"{score:,.0f} {score_label}, "
           f"{lineLength(line):.2f} km, {len(line)} stations")
 
 
