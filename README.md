@@ -12,7 +12,7 @@ CS 4100 final project (team MBTAI: Luis Sarmiento, Hanning Lu, Karim Camara). Th
 (average trips per day, directed; missing pairs count as 0).
 
 ```bash
-python main.py --max-length 10 --seed 0 --svg proposed-line.svg
+python main.py --seed 0 --svg proposed-line.svg
 ```
 
 The optimizer defaults to the Boston data in `data/processed/` (run `make build` first; `make anneal` does this automatically). It maximizes the
@@ -22,9 +22,10 @@ uses straight-line distances between tract representative points.
 Each interior station allows up to a 30° change in heading. Straight ahead is
 0° and a reversal is 180°.
 
-Use `--radius` to set maximum spacing (1.5 km by default), `--max-stations`
-to set the station limit (10 by default), and `--max-length` to impose a total
-length budget in km. Use `--start` to fix the first station by tract ID, and
+Use `--max-radius` and `--min-radius` to set the maximum and minimum station
+spacing (1.5 km and 0.8 km by default), `--max-turn` to set the turn limit
+(30° by default), and `--max-stations` to set the station limit (10 by
+default). Use `--start` to fix the first station by tract ID, and
 `--seed`, `--iterations`, and `--restarts` to control the annealing run.
 For the small example, pass `--tracts data/districts.csv --trips data/trips.csv`.
 
