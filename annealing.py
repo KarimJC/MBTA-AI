@@ -6,10 +6,8 @@ from typing import TypeAlias
 
 from state import State
 from subwayMap import Map
-from subwayProblems import SubwayLineProblem
-from util import distance, lineLength, turn_degrees
+from subwayProblems import MAX_TURN_DEGREES, MIN_RADIUS_KM, SubwayLineProblem
 
-MAX_TURN_DEGREES = 30.0
 Line: TypeAlias = tuple[State, ...]
 AnnealingResult: TypeAlias = tuple[Line, float]
 
@@ -59,23 +57,27 @@ def propose_line(
 def anneal_line(
     subway_map: Map,
     max_stations: int,
-    max_length: float | None = None,
     *,
     start: State | None = None,
     seed: int = 0,
     iterations: int = 5000,
     restarts: int = 8,
+    min_radius_km: float = MIN_RADIUS_KM,
+    max_turn_degrees: float = MAX_TURN_DEGREES,
 ) -> AnnealingResult:
     """Return the best feasible line found, or raise if no line can be seeded."""
     if max_stations < 2 or iterations < 1 or restarts < 1:
         raise ValueError("Use at least two stations, one iteration, and one restart")
 
     rng = random.Random(seed)
+    # The problem holds the line rules (spacing, turn) shared with greedy and A*.
+    rules = SubwayLineProblem(subway_map, start if start is not None else subway_map.states[0],
+                              maxStations=max_stations, maxRadius=subway_map.radius,
+                              minRadius=min_radius_km, maxTurnDegrees=max_turn_degrees)
     neighbors: dict[State, tuple[State, ...]] = {
         station: tuple(
-            neighbor for neighbor in subway_map.getSuccessors(station)
-            if station.getLocation() != neighbor.getLocation()
-            and (max_length is None or distance(station, neighbor) <= max_length)
+            neighbor for neighbor in rules.stationsInRange(station)
+            if rules.canExtend((station,), neighbor)
         )
         for station in subway_map.states
     }
@@ -87,32 +89,21 @@ def anneal_line(
     typical_demand = sum(subway_map.travel.values()) / max(1, len(subway_map.travel))
     initial_temperature = max(1.0, 4 * typical_demand)
     cooling = 0.01 ** (1 / max(1, iterations - 1))
-    scorer = SubwayLineProblem(subway_map, starts[0], subway_map.radius,
-                               max_stations, max_length)
     best_line: Line = ()
     best_score: float = -math.inf
 
     for _ in range(restarts):
         first = rng.choice(starts)
         line: Line = (first, rng.choice(neighbors[first]))
-        score = scorer.evaluateLine(line)
+        score = rules.evaluateLine(line)
         if score > best_score:
             best_line, best_score = line, score
 
         temperature = initial_temperature
         for _ in range(iterations):
             candidate: Line = propose_line(line, neighbors, max_stations, start is not None, rng)
-            if (
-                candidate != line
-                and len(candidate) >= 2
-                and all(b in neighbors[a] for a, b in zip(candidate, candidate[1:]))
-                and all(
-                    turn_degrees(a, b, c) <= MAX_TURN_DEGREES + 1e-9
-                    for a, b, c in zip(candidate, candidate[1:], candidate[2:])
-                )
-                and (max_length is None or lineLength(candidate) <= max_length)
-            ):
-                candidate_score = scorer.evaluateLine(candidate)
+            if candidate != line and len(candidate) >= 2 and rules.isValidLine(candidate):
+                candidate_score = rules.evaluateLine(candidate)
                 change = candidate_score - score
                 if change >= 0 or rng.random() < math.exp(change / temperature):
                     line, score = candidate, candidate_score

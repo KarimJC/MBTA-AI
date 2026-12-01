@@ -1,4 +1,5 @@
 import sys
+import heapq
 import inspect
 import math
 
@@ -28,44 +29,6 @@ def distance(a: State, b: State):
     ax, ay = a.getLocation()
     bx, by = b.getLocation()
     return math.sqrt((ax - bx) ** 2 + (ay - by) ** 2)
-
-
-def getWalkingTimes(states: list[State], trips: dict[tuple[int, int], float], walking_speed: float) -> dict[
-    tuple[int, int], float]:
-    """
-        Use in the beginning of a search problem
-
-        states: list storing all states on the map
-        trips: dictionary story each route (origin, dest) to the number of people who take that route
-        walking_speed: average walking speed, typically 3 mph or 5 kmh
-
-        Return dictionary mapping a route to the sum of walking time (# of people * time) on that route.
-    """
-    travel_times = {}
-    for route in trips:
-        origin = states[route[0]]
-        dest = states[route[1]]
-        time = distance(origin, dest) / walking_speed
-        num_travel = trips[route]
-        total_time = num_travel * time
-        travel_times[route] = total_time
-
-    return travel_times
-
-
-def getMapWalkingTimeTotal(walkingTravelTime: dict[tuple[int, int], float]) -> float:
-    """
-        Use in the beginning of a search problem
-
-        walkingTravelTime: the dictionary mapping a route to its total walking time, returned from getWalkingTimes()
-
-        Returns a float of total walking time on the entire map, this is used in heuristics
-    """
-    total = 0.0
-    for route in walkingTravelTime:
-        total += walkingTravelTime[route]
-
-    return total
 
 
 def lineLength(stations):
@@ -100,15 +63,15 @@ class Stack:
 
     def push(self, item):
         "Push 'item' onto the stack"
-        raiseNotDefined()
+        self.list.append(item)
 
     def pop(self):
         "Pop the most recently pushed item from the stack"
-        raiseNotDefined()
+        return self.list.pop()
 
     def isEmpty(self):
         "Returns true if the stack is empty"
-        raiseNotDefined()
+        return len(self.list) == 0
 
 
 class Queue:
@@ -119,15 +82,15 @@ class Queue:
 
     def push(self, item):
         "Enqueue the 'item' into the queue"
-        raiseNotDefined()
+        self.list.insert(0, item)
 
     def pop(self):
         "Dequeue the earliest enqueued item still in the queue."
-        raiseNotDefined()
+        return self.list.pop()
 
     def isEmpty(self):
         "Returns true if the queue is empty"
-        raiseNotDefined()
+        return len(self.list) == 0
 
 
 class PriorityQueue:
@@ -135,6 +98,9 @@ class PriorityQueue:
     Implements a priority queue data structure. Each inserted item
     has a priority associated with it and the client is usually interested
     in quick retrieval of the lowest-priority item in the queue.
+
+    Items with equal priority come out in the order they were pushed
+    (`count` breaks ties), so items themselves never need to be comparable.
     """
 
     def __init__(self):
@@ -142,13 +108,15 @@ class PriorityQueue:
         self.count = 0
 
     def push(self, item, priority):
-        raiseNotDefined()
+        heapq.heappush(self.heap, (priority, self.count, item))
+        self.count += 1
 
     def pop(self):
-        raiseNotDefined()
+        (_, _, item) = heapq.heappop(self.heap)
+        return item
 
     def isEmpty(self):
-        raiseNotDefined()
+        return len(self.heap) == 0
 
     def update(self, item, priority):
         """
@@ -157,4 +125,11 @@ class PriorityQueue:
         equal or lower priority, do nothing. If item not in priority queue,
         do the same thing as self.push.
         """
-        raiseNotDefined()
+        for index, (p, c, i) in enumerate(self.heap):
+            if i == item:
+                if p <= priority:
+                    return
+                self.heap[index] = (priority, c, item)
+                heapq.heapify(self.heap)
+                return
+        self.push(item, priority)

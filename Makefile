@@ -8,7 +8,6 @@ PROCESSED = $(OUTPUT_DIR)/districts.csv $(OUTPUT_DIR)/trips.csv
 
 # Simulated annealing defaults (override on the command line, e.g. make anneal SEED=42)
 SEED ?= 0
-MAX_LENGTH ?= 10
 SVG ?= proposed-line.svg
 
 .PHONY: help setup fetch build test all clean anneal
@@ -19,7 +18,7 @@ help:
 	@echo "make build   build districts/trips/lookup/metadata into data/processed/"
 	@echo "make test    run the test suite"
 	@echo "make all     fetch, build, test"
-	@echo "make anneal  run simulated annealing (SEED=0 MAX_LENGTH=10 SVG=proposed-line.svg)"
+	@echo "make anneal  run simulated annealing (SEED=0 SVG=proposed-line.svg)"
 	@echo "make clean   delete generated files in data/processed/"
 
 setup:
@@ -43,7 +42,7 @@ test:
 all: fetch build test
 
 anneal: $(PROCESSED)
-	$(PYTHON) main.py --max-length $(MAX_LENGTH) --seed $(SEED) --svg $(SVG)
+	$(PYTHON) main.py --seed $(SEED) --svg $(SVG)
 
 clean:
 	rm -f $(OUTPUT_DIR)/districts.csv $(OUTPUT_DIR)/trips.csv $(OUTPUT_DIR)/district_lookup.csv $(OUTPUT_DIR)/build_metadata.json
