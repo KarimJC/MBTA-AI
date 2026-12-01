@@ -15,7 +15,7 @@ CS 4100 final project (team MBTAI: Luis Sarmiento, Hanning Lu, Karim Camara). Th
 python main.py --max-length 10 --seed 0 --svg proposed-line.svg
 ```
 
-The optimizer defaults to the Boston data in `data/processed/`. It maximizes the
+The optimizer defaults to the Boston data in `data/processed/` (run `make build` first; `make anneal` does this automatically). It maximizes the
 sum of directed average workday commutes between all pairs of station tracts.
 The score measures modeled commute demand between those tracts. Track length
 uses straight-line distances between tract representative points.
@@ -106,7 +106,7 @@ Replace `{date downloaded}` with the date you ran `make fetch`.
 - Geocodes are read as strings. They are 11 to 15 digit codes.
 - A block's tract comes from the crosswalk's `trct` column (`tract_id` in the code), not the first 11 digits of the block code. 44 of 107,278 blocks disagree.
 - The data uses 2020 census blocks. Any geography joined later must be the 2020 vintage.
-- The raw files are gitignored (`data/raw/`). The outputs in `data/processed/` are committed.
+- The raw files are gitignored (`data/raw/`). The outputs in `data/processed/` are also gitignored; run `make build` to generate them.
 
 #### Files
 
@@ -117,7 +117,7 @@ Makefile                   common commands
 requirements.txt           Python dependencies
 tests/test_parse_data.py   test suite
 data/raw/                  LODES inputs (gitignored)
-data/processed/            outputs (committed)
+data/processed/            outputs (gitignored, from make build)
 ```
 
 #### Tests
@@ -127,7 +127,7 @@ data/processed/            outputs (committed)
 - Spec rules: ids are 0..N-1, names are unique and comma-free, no blank cells, no self-trips, no duplicate pairs, every trip id exists in `districts.csv`.
 - Projection: x, y convert back to the lookup's latitude/longitude within about 1 m.
 - Metadata: counts agree with the files.
-- Regression: a rebuild from `data/raw/` matches the committed outputs exactly. This test is skipped if the raw files are missing.
+- Regression: a rebuild from `data/raw/` matches the outputs in `data/processed/`. This test is skipped if the raw files are missing.
 
 #### Reference results (5 km)
 
