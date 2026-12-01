@@ -61,11 +61,11 @@ def getMapWalkingTimeTotal(walkingTravelTime: dict[tuple[int, int], float]) -> f
 
         Returns a float of total walking time on the entire map, this is used in heuristics
     """
-    sum = 0
+    total = 0.0
     for route in walkingTravelTime:
-        sum += walkingTravelTime[route]
+        total += walkingTravelTime[route]
 
-    return sum
+    return total
 
 
 def lineLength(stations):
@@ -74,7 +74,7 @@ def lineLength(stations):
 
     Returns the total track length of a line visiting `stations` in order, in km.
     """
-    raiseNotDefined()
+    return sum(distance(a, b) for a, b in zip(stations, stations[1:]))
 
 
 """

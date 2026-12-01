@@ -1,3 +1,5 @@
+from itertools import combinations
+
 import search
 import util
 
@@ -65,7 +67,8 @@ class SubwayLineProblem(search.SearchProblem):
         Objective for a finished line: total trips/day between every pair of
         its stations (both directions).
         """
-        util.raiseNotDefined()
+        return sum(self.subwayMap.getTotalTrips(a.id, b.id)
+                   for a, b in combinations(state, 2))
 
 
 def tripsHeuristic(state, problem):

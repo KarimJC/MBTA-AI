@@ -12,10 +12,21 @@ CS 4100 final project (team MBTAI: Luis Sarmiento, Hanning Lu, Karim Camara). Th
 (average trips per day, directed; missing pairs count as 0).
 
 ```bash
-python main.py --tracts data/districts.csv --trips data/trips.csv --start 0 -f greedySearch -H tripsHeuristic
+python main.py --max-length 10 --seed 0 --svg proposed-line.svg
 ```
 
-The sample files in `data/` are small. The real files built from LODES are in `data/processed/`, so pass those paths to run on the full data.
+The optimizer defaults to the Boston data in `data/processed/`. It maximizes the
+sum of directed average workday commutes between all pairs of station tracts.
+The score measures modeled commute demand between those tracts. Track length
+uses straight-line distances between tract representative points.
+Each interior station allows up to a 30° change in heading. Straight ahead is
+0° and a reversal is 180°.
+
+Use `--radius` to set maximum spacing (1.5 km by default), `--max-stations`
+to set the station limit (10 by default), and `--max-length` to impose a total
+length budget in km. Use `--start` to fix the first station by tract ID, and
+`--seed`, `--iterations`, and `--restarts` to control the annealing run.
+For the small example, pass `--tracts data/districts.csv --trips data/trips.csv`.
 
 ## Data pipeline
 
