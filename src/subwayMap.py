@@ -35,6 +35,15 @@ class Map:
         """
         return self.travelModel.timeSaved(tuple(line))
 
+    def averageTravelMinutes(self, line=()):
+        """
+          line: an ordered tuple of States (empty: no line, everyone walks)
+
+        Returns the demand-weighted average commute in minutes with `line`
+        (see travelTimeModel.py). Lower is better.
+        """
+        return self.travelModel.averageTravelMinutes(tuple(line))
+
     def getState(self, stateId):
         """
         Returns the tract with id `stateId`.

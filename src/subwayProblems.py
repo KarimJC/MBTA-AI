@@ -1,5 +1,3 @@
-from itertools import combinations
-
 import search
 import util
 
@@ -154,14 +152,6 @@ class SubwayLineProblem(search.SearchProblem):
             total += self.getStepCost(line, station)
             line = line + (station,)
         return total
-
-    def evaluateLine(self, state):
-        """
-        Objective for a finished line: total trips/day between every pair of
-        its stations (both directions).
-        """
-        return sum(self.subwayMap.getTotalTrips(a.id, b.id)
-                   for a, b in combinations(state, 2))
 
 
 def greedyHeuristic(state, problem):

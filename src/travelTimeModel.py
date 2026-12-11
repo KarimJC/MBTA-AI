@@ -7,6 +7,12 @@ the pair of stations that makes the trip fastest, so adding a station can
 never make anyone slower.
 
 All times are in hours, so savings are person-hours per day.
+
+The project's objective is the demand-weighted average travel time
+(averageTravelMinutes). For a fixed demand matrix it equals
+(totalWalkingHours - timeSaved) / totalTrips, so maximizing timeSaved and
+minimizing the average pick the same line; searches use timeSaved because
+it is additive per station.
 """
 
 from functools import lru_cache
@@ -89,6 +95,7 @@ class TravelTimeModel:
         self.trips = np.array([travel[r] for r in routes], dtype=float)
         totals = np.array([walkingTotals[r] for r in routes], dtype=float)
         # Hours for one walker; routes with 0 trips contribute nothing either way.
+        self.totalTrips = float(self.trips.sum())
         self.walkHours = np.divide(totals, self.trips, out=np.zeros_like(totals),
                                    where=self.trips > 0)
         self.coords = np.array([state.getLocation() for state in states], dtype=float)
@@ -141,6 +148,24 @@ class TravelTimeModel:
         Person-hours per day of walking that `line` does not save. Never negative.
         """
         return max(0.0, self.totalWalkingHours - self.timeSaved(line))
+
+    def travelHours(self, line):
+        """
+        Person-hours per day all commuters spend travelling when `line` exists
+        (each walks or rides, whichever is faster). With no line, this is
+        totalWalkingHours.
+        """
+        return self.unsavedHours(line)
+
+    def averageTravelMinutes(self, line=()):
+        """
+        The objective: average door-to-door travel time in minutes, weighted
+        by demand (sum of trips * travel time / total trips). With no line
+        (the default), the average time to walk. 0 when there are no trips.
+        """
+        if self.totalTrips <= 0:
+            return 0.0
+        return 60 * self.travelHours(tuple(line)) / self.totalTrips
 
     def shareOfWalking(self, hours):
         """
