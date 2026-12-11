@@ -16,10 +16,16 @@ python src/main.py --seed 0 --svg output/proposed-line.svg              # simula
 python src/main.py --algorithm greedy --svg output/greedy-line.svg      # greedy search
 ```
 
-The optimizer defaults to the Boston data in `data/processed/` (run `make build` first; `make anneal` does this automatically). It maximizes the
-sum of directed average workday commutes between all pairs of station tracts.
-The score measures modeled commute demand between those tracts. Track length
-uses straight-line distances between tract representative points.
+The optimizer defaults to the Boston data in `data/processed/` (run `make build` first; `make anneal` does this automatically). Every algorithm
+uses the same objective (`travelTimeModel.py`): the demand-weighted average
+commute, over all tract pairs, of door-to-door travel time. Each commuter
+either walks straight to work or walks to a station, waits, rides, and walks
+from another station, whichever is faster, using the best pair of stations.
+Assumed speeds: walking 3 km/h, train 20 km/h, a 5 minute wait per trip and
+0.5 minutes stopped at each intermediate station. Searches maximize the
+equivalent person-hours/day saved compared with everyone walking; the output
+reports both, plus the walking-only average for comparison. Distances are
+straight lines between tract representative points.
 Each interior station allows up to a 30° change in heading. Straight ahead is
 0° and a reversal is 180°.
 
@@ -28,6 +34,8 @@ spacing (1.5 km and 0.8 km by default), `--max-turn` to set the turn limit
 (30° by default), and `--max-stations` to set the station limit (10 by
 default). Use `--start` to fix the first station by tract ID, and
 `--seed`, `--iterations`, and `--restarts` to control the annealing run.
+Annealing's starting temperature is 1% of the person-hours/day everyone
+would spend walking (`INITIAL_TEMPERATURE_SHARE` in `annealing.py`).
 
 `--algorithm greedy` runs greedy best-first search (`greedy.py`) instead. From
 each start it keeps extending the line that leaves the least walking time
@@ -45,7 +53,7 @@ This part turns LODES commuting data into the two files the search code reads.
 
 ```
 make setup    # install pandas and numpy
-make all      # download inputs, build outputs, run tests
+make all      # download inputs, build outputs
 ```
 
 ### Pipeline
@@ -55,8 +63,7 @@ make all      # download inputs, build outputs, run tests
 | `make setup` | Installs the pinned dependencies in `requirements.txt` (pandas 2.3.2, numpy 2.3.3). |
 | `make fetch` | Downloads the LODES inputs into `data/raw/` with `scripts/fetch_raw.sh`. Files that already exist are skipped, and both archives are integrity-checked. |
 | `make build` | Runs `scripts/parse_data.py` on `data/raw/` and writes the four outputs to `data/processed/`. Fetches the inputs first if they are missing. |
-| `make test` | Runs the test suite in `tests/`. |
-| `make all` | `fetch`, `build`, then `test`. |
+| `make all` | `fetch`, then `build`. |
 | `make clean` | Deletes the generated files in `data/processed/`. Raw inputs are kept. |
 
 Run `make help` for the list. The Makefile accepts `PYTHON=python3.13` to choose a different interpreter.
@@ -126,7 +133,7 @@ src/greedy.py              greedy best-first search
 src/search.py              search problem interface, UCS / A* / beam (to do)
 src/subwayProblems.py      line rules, step cost, heuristics
 src/subwayMap.py           tracts, trips, nearby tracts
-src/travelTimeModel.py     person-hours saved by a line
+src/travelTimeModel.py     the objective: average commute / person-hours saved
 src/dataParser.py          reads districts.csv and trips.csv
 src/line_svg.py            draws a line as an SVG map
 src/state.py, src/util.py  tract State and shared helpers
@@ -135,19 +142,9 @@ scripts/parse_data.py      pipeline
 scripts/fetch_raw.sh       downloads and verifies the LODES inputs
 Makefile                   common commands
 requirements.txt           Python dependencies
-tests/test_parse_data.py   test suite
 data/raw/                  LODES inputs (gitignored)
 data/processed/            outputs (gitignored, from make build)
 ```
-
-#### Tests
-
-`make test` runs 20 tests:
-
-- Spec rules: ids are 0..N-1, names are unique and comma-free, no blank cells, no self-trips, no duplicate pairs, every trip id exists in `districts.csv`.
-- Projection: x, y convert back to the lookup's latitude/longitude within about 1 m.
-- Metadata: counts agree with the files.
-- Regression: a rebuild from `data/raw/` matches the outputs in `data/processed/`. This test is skipped if the raw files are missing.
 
 #### Reference results (5 km)
 

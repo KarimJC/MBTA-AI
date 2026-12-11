@@ -5,7 +5,7 @@ from xml.sax.saxutils import escape
 from util import lineLength
 
 
-def write_line_svg(path, tracts, line, score, score_label="commute trips/day between station tracts"):
+def write_line_svg(path, tracts, line, score, score_label="person-hours/day saved"):
     min_x = min(tract.x for tract in tracts)
     max_x = max(tract.x for tract in tracts)
     min_y = min(tract.y for tract in tracts)
