@@ -166,7 +166,7 @@ class SubwayLineProblem(search.SearchProblem):
 
 def greedyHeuristic(state, problem):
     """
-    For greedySearch. Returns the person-hours/day of walking the line
+    For greedy search (greedy.py). Returns the person-hours/day of walking the line
     `state` leaves unsaved:
 
       totalWalkingHours - hoursSaved(state)

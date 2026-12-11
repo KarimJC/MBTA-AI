@@ -46,14 +46,6 @@ def nullHeuristic(state, problem=None):
     return 0
 
 
-def greedySearch(problem: SearchProblem, heuristic=nullHeuristic):
-    """
-    Greedy best-first search: expand the node with the lowest heuristic(state, problem)
-    first, ignoring the cost so far.
-    """
-    util.raiseNotDefined()
-
-
 def uniformCostSearch(problem: SearchProblem):
     """
     Search the node of least total cost first.
@@ -70,14 +62,13 @@ def aStarSearch(problem: SearchProblem, heuristic=nullHeuristic):
 
 def beamSearch(problem: SearchProblem, heuristic=nullHeuristic, beamWidth=5):
     """
-    Like greedySearch, but keep the `beamWidth` best partial lines at each
+    Like greedy search (greedy.py), but keep the `beamWidth` best partial lines at each
     step instead of one.
     """
     util.raiseNotDefined()
 
 
 # Abbreviations
-greedy = greedySearch
 ucs = uniformCostSearch
 astar = aStarSearch
 beam = beamSearch

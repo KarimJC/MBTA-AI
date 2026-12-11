@@ -5,8 +5,8 @@ __pycache__/
 # Raw LODES downloads (make fetch)
 data/raw/
 
-# Annealing output (make anneal)
-proposed-line.svg
+# Generated maps (make anneal, make greedy)
+output/
 
 # Local environment / OS
 .venv/

@@ -5,7 +5,7 @@ from xml.sax.saxutils import escape
 from util import lineLength
 
 
-def write_line_svg(path, tracts, line, score):
+def write_line_svg(path, tracts, line, score, score_label="commute trips/day between station tracts"):
     min_x = min(tract.x for tract in tracts)
     max_x = max(tract.x for tract in tracts)
     min_y = min(tract.y for tract in tracts)
@@ -23,7 +23,7 @@ def write_line_svg(path, tracts, line, score):
         '<rect width="100%" height="100%" fill="#f7f6f0"/>',
         '<g font-family="system-ui, sans-serif" fill="#202b2b">',
         '<text x="32" y="45" font-size="27" font-weight="700">Proposed Boston subway line</text>',
-        f'<text x="32" y="72" font-size="15">{score:,.0f} commute trips/day between station tracts'
+        f'<text x="32" y="72" font-size="15">{score:,.0f} {escape(score_label)}'
         f' · {lineLength(line):.2f} km straight-line length</text>',
         '<text x="528" y="100" font-size="13">↑ N</text>',
         '<text x="32" y="620" font-size="13">Gray dots show candidate census tracts</text>',
@@ -47,4 +47,5 @@ def write_line_svg(path, tracts, line, score):
             f'font-size="9" font-weight="700">{number}</text></g>',
             f'<text x="570" y="{115 + 26 * number}" font-size="14">{name}</text>',
         ])
+    path.parent.mkdir(parents=True, exist_ok=True)  # e.g. create output/ on first run
     path.write_text("\n".join([*elements, "</g></svg>"]) + "\n", encoding="utf-8")
