@@ -170,7 +170,7 @@ def greedyHeuristic(state, problem):
 
 def aStarHeuristic(state, problem):
     """
-    For aStarSearch. A lower bound on the cost of the remaining steps, so A*
+    For A* search (astar.py). A lower bound on the cost of the remaining steps, so A*
     still returns the cheapest line. With remainingSteps stations still to add:
 
       alpha * (remainingSteps - unsavedShare) + remainingSteps * minRadius
@@ -199,7 +199,7 @@ def bestStartLine(subwayMap, searchFunction, maxStations, heuristic=None, alpha=
     Starts where the search finds no line of maxStations stations are skipped.
     Returns (None, None) if no start works.
 
-      heuristic: passed to searchFunction when given (greedy, A*, beam)
+      heuristic: passed to searchFunction when given (greedy, A*)
       alpha: step-cost weight, see SubwayLineProblem
       rules: maxRadius, minRadius, maxTurnDegrees overrides
     """

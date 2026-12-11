@@ -36,39 +36,3 @@ class SearchProblem:
         Returns the total cost of a particular sequence of actions.
         """
         util.raiseNotDefined()
-
-
-def nullHeuristic(state, problem=None):
-    """
-    A heuristic function estimates the cost from the current state to the
-    nearest goal in the provided SearchProblem. This heuristic is trivial.
-    """
-    return 0
-
-
-def uniformCostSearch(problem: SearchProblem):
-    """
-    Search the node of least total cost first.
-    """
-    util.raiseNotDefined()
-
-
-def aStarSearch(problem: SearchProblem, heuristic=nullHeuristic):
-    """
-    Search the node that has the lowest combined cost and heuristic first.
-    """
-    util.raiseNotDefined()
-
-
-def beamSearch(problem: SearchProblem, heuristic=nullHeuristic, beamWidth=5):
-    """
-    Like greedy search (greedy.py), but keep the `beamWidth` best partial lines at each
-    step instead of one.
-    """
-    util.raiseNotDefined()
-
-
-# Abbreviations
-ucs = uniformCostSearch
-astar = aStarSearch
-beam = beamSearch
