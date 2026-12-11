@@ -66,3 +66,18 @@ def _isNonNegativeNumber(value):
     except (TypeError, ValueError):
         return False
     return number >= 0 and number != float('inf')
+
+def parseNeighborhoods(lookupPath, neighborhoodsPath):
+    """
+      lookupPath: district_lookup.csv (id, tract_geoid, ...) from make build
+      neighborhoodsPath: tract_neighborhoods.csv (tract_geoid, neighborhood)
+                         from scripts/build_neighborhoods.py
+
+    Returns a dict mapping district id -> neighborhood or town name, e.g.
+    {69: "East Boston"}. Districts missing from either file are left out.
+    """
+    with open(neighborhoodsPath, newline='', encoding='utf-8') as f:
+        byGeoid = {row['tract_geoid']: row['neighborhood'] for row in csv.DictReader(f)}
+    with open(lookupPath, newline='', encoding='utf-8') as f:
+        return {int(row['id']): byGeoid[row['tract_geoid']]
+                for row in csv.DictReader(f) if row['tract_geoid'] in byGeoid}
