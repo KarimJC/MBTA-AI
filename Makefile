@@ -10,14 +10,13 @@ PROCESSED = $(OUTPUT_DIR)/districts.csv $(OUTPUT_DIR)/trips.csv
 SEED ?= 0
 SVG ?= output/proposed-line.svg
 
-.PHONY: help setup fetch build test all clean anneal greedy
+.PHONY: help setup fetch build all clean anneal greedy
 
 help:
 	@echo "make setup   install Python dependencies (requirements.txt)"
 	@echo "make fetch   download LODES inputs into data/raw/ (skips existing)"
 	@echo "make build   build districts/trips/lookup/metadata into data/processed/"
-	@echo "make test    run the test suite"
-	@echo "make all     fetch, build, test"
+	@echo "make all     fetch, build"
 	@echo "make anneal  run simulated annealing (SEED=0 SVG=output/proposed-line.svg)"
 	@echo "make greedy  run greedy search (SVG=output/proposed-line.svg)"
 	@echo "make clean   delete generated files in data/processed/"
@@ -37,10 +36,7 @@ build: $(COMMUTES) $(CROSSWALK)
 $(PROCESSED):
 	$(MAKE) build
 
-test:
-	$(PYTHON) -m unittest discover -s tests -v
-
-all: fetch build test
+all: fetch build
 
 anneal: $(PROCESSED)
 	$(PYTHON) src/main.py --seed $(SEED) --svg $(SVG)

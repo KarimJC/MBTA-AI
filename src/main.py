@@ -46,21 +46,24 @@ def main():
             parser.error("--start must be a tract ID from the input data")
         subway_map = Map(states, travel, args.max_radius)
         start = subway_map.getState(args.start) if args.start is not None else None
-        # Run the chosen algorithm. Each reports its own kind of score.
+        # Run the chosen algorithm. Both score lines with subway_map.evaluateLine
+        # (person-hours/day saved compared with everyone walking).
         if args.algorithm == "greedy":
             line, score = greedy_line(
                 subway_map, args.max_stations, start=start,
                 min_radius_km=args.min_radius, max_turn_degrees=args.max_turn,
                 max_expansions=args.max_expansions,
             )
-            score_label = "person-hours/day saved"
         else:
             line, score = anneal_line(
                 subway_map, args.max_stations, start=start,
                 seed=args.seed, iterations=args.iterations, restarts=args.restarts,
                 min_radius_km=args.min_radius, max_turn_degrees=args.max_turn,
             )
-            score_label = "commute trips/day between station tracts"
+        walk_minutes = subway_map.averageTravelMinutes()
+        line_minutes = subway_map.averageTravelMinutes(line)
+        score_label = (f"person-hours/day saved · average commute {line_minutes:.1f} min "
+                       f"(walking only: {walk_minutes:.1f} min)")
         if args.svg is not None:
             write_line_svg(args.svg, states, line, score, score_label)
     except (OSError, ValueError) as error:
