@@ -3,8 +3,9 @@ import math
 from pathlib import Path
 
 from annealing import anneal_line
-from greedy import MAX_EXPANSIONS, greedy_line
-from subwayProblems import MAX_TURN_DEGREES, MIN_RADIUS_KM
+from astar import MAX_EXPANSIONS as ASTAR_MAX_EXPANSIONS, astar_line
+from greedy import MAX_EXPANSIONS as GREEDY_MAX_EXPANSIONS, greedy_line
+from subwayProblems import ALPHA, MAX_TURN_DEGREES, MIN_RADIUS_KM
 from dataParser import parseTracts, parseTrips
 from line_svg import write_line_svg
 from subwayMap import Map
@@ -13,7 +14,7 @@ from util import lineLength
 
 def main():
     parser = argparse.ArgumentParser(description="Optimize a proposed Boston subway line.")
-    parser.add_argument("--algorithm", choices=("anneal", "greedy"), default="anneal",
+    parser.add_argument("--algorithm", choices=("anneal", "greedy", "astar"), default="anneal",
                         help="search method (default: anneal)")
     parser.add_argument("--tracts", default="data/processed/districts.csv")
     parser.add_argument("--trips", default="data/processed/trips.csv")
@@ -24,8 +25,11 @@ def main():
     parser.add_argument("--max-turn", type=float, default=MAX_TURN_DEGREES,
                         help="maximum turn at a station in degrees")
     parser.add_argument("--max-stations", type=int, default=10)
-    parser.add_argument("--max-expansions", type=int, default=MAX_EXPANSIONS,
-                        help="greedy: lines expanded per start before giving up")
+    parser.add_argument("--max-expansions", type=int,
+                        help="greedy/astar: lines expanded per start before giving up "
+                             f"(default: {GREEDY_MAX_EXPANSIONS} greedy, {ASTAR_MAX_EXPANSIONS} astar)")
+    parser.add_argument("--alpha", type=float, default=ALPHA,
+                        help="astar: weight on time saved against km of track")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--iterations", type=int, default=5000, help="proposals per restart")
     parser.add_argument("--restarts", type=int, default=8)
@@ -36,8 +40,10 @@ def main():
     for flag, value in (("--max-radius", args.max_radius), ("--min-radius", args.min_radius)):
         if value is not None and (not math.isfinite(value) or value <= 0):
             parser.error(f"{flag} must be finite and positive")
-    if args.max_expansions < 1:
+    if args.max_expansions is not None and args.max_expansions < 1:
         parser.error("--max-expansions must be at least 1")
+    if not math.isfinite(args.alpha) or args.alpha < 0:
+        parser.error("--alpha must be finite and not negative")
 
     try:
         states = parseTracts(args.tracts)
@@ -51,7 +57,15 @@ def main():
             line, score = greedy_line(
                 subway_map, args.max_stations, start=start,
                 min_radius_km=args.min_radius, max_turn_degrees=args.max_turn,
-                max_expansions=args.max_expansions,
+                max_expansions=args.max_expansions or GREEDY_MAX_EXPANSIONS,
+            )
+            score_label = "person-hours/day saved"
+        elif args.algorithm == "astar":
+            line, score = astar_line(
+                subway_map, args.max_stations, start=start,
+                min_radius_km=args.min_radius, max_turn_degrees=args.max_turn,
+                alpha=args.alpha,
+                max_expansions=args.max_expansions or ASTAR_MAX_EXPANSIONS,
             )
             score_label = "person-hours/day saved"
         else:

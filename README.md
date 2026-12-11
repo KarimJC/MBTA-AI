@@ -14,6 +14,7 @@ CS 4100 final project (team MBTAI: Luis Sarmiento, Hanning Lu, Karim Camara). Th
 ```bash
 python src/main.py --seed 0 --svg output/proposed-line.svg              # simulated annealing
 python src/main.py --algorithm greedy --svg output/greedy-line.svg      # greedy search
+python src/main.py --algorithm astar --svg output/astar-line.svg        # A* search
 ```
 
 The optimizer defaults to the Boston data in `data/processed/` (run `make build` first; `make anneal` does this automatically). It maximizes the
@@ -35,6 +36,15 @@ unsaved, backing up when a line dead-ends, and keeps the start whose line
 saves the most person-hours per day (`travelTimeModel.py`). Use
 `--max-expansions` to cap the lines expanded per start (2000 by default).
 `make greedy` runs it on the Boston data.
+
+`--algorithm astar` runs A* search (`astar.py`). From each start it expands
+the line with the lowest cost so far plus `aStarHeuristic`, so the first
+full line it reaches is the cheapest from that start. A step costs
+`alpha * (1 - share of walking time the station saves) + km of track`; use
+`--alpha` (1 by default) to weigh time saved against track length. Like
+greedy, it keeps the start whose line saves the most person-hours per day.
+`--max-expansions` caps the lines expanded per start (20000 by default).
+`make astar ALPHA=100` runs it on the Boston data.
 For the small example, pass `--tracts data/districts.csv --trips data/trips.csv`.
 
 ## Data pipeline
@@ -120,10 +130,11 @@ Replace `{date downloaded}` with the date you ran `make fetch`.
 #### Files
 
 ```
-src/main.py                command line: runs annealing or greedy
+src/main.py                command line: runs annealing, greedy or A*
 src/annealing.py           simulated annealing
 src/greedy.py              greedy best-first search
-src/search.py              search problem interface, UCS / A* / beam (to do)
+src/astar.py               A* search
+src/search.py              search problem interface
 src/subwayProblems.py      line rules, step cost, heuristics
 src/subwayMap.py           tracts, trips, nearby tracts
 src/travelTimeModel.py     person-hours saved by a line
@@ -135,19 +146,22 @@ scripts/parse_data.py      pipeline
 scripts/fetch_raw.sh       downloads and verifies the LODES inputs
 Makefile                   common commands
 requirements.txt           Python dependencies
-tests/test_parse_data.py   test suite
+tests/test_astar.py        A* tests
 data/raw/                  LODES inputs (gitignored)
 data/processed/            outputs (gitignored, from make build)
 ```
 
 #### Tests
 
-`make test` runs 20 tests:
+`make test` runs the tests in `tests/` (standard library `unittest`, no
+extra packages). `tests/test_astar.py` checks A* on a small random 5 x 5 map,
+against brute force over every possible line:
 
-- Spec rules: ids are 0..N-1, names are unique and comma-free, no blank cells, no self-trips, no duplicate pairs, every trip id exists in `districts.csv`.
-- Projection: x, y convert back to the lookup's latitude/longitude within about 1 m.
-- Metadata: counts agree with the files.
-- Regression: a rebuild from `data/raw/` matches the outputs in `data/processed/`. This test is skipped if the raw files are missing.
+- A* returns the cheapest full line from each start, for alpha 0, 1 and 50.
+- The line has exactly `--max-stations` stations and follows the spacing and turn rules.
+- `aStarHeuristic` is admissible and consistent on every partial line.
+- The expansion cap and starts with no full line return no line.
+- Without `--start`, the line kept saves the most time of any start's A* line.
 
 #### Reference results (5 km)
 
