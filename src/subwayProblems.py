@@ -1,3 +1,4 @@
+from functools import cache
 import search
 import util
 
@@ -68,6 +69,7 @@ class SubwayLineProblem(search.SearchProblem):
         """
         return self.minRadius <= util.distance(station, other) <= self.maxRadius
 
+    @cache
     def stationsInRange(self, station):
         """
         Returns the tracts between minRadius and maxRadius km from `station`.
@@ -152,7 +154,6 @@ class SubwayLineProblem(search.SearchProblem):
             total += self.getStepCost(line, station)
             line = line + (station,)
         return total
-
 
 def greedyHeuristic(state, problem):
     """
