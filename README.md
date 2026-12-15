@@ -53,6 +53,27 @@ full line it reaches is the cheapest from that start. A step costs
 greedy, it keeps the start whose line saves the most person-hours per day.
 `--max-expansions` caps the lines expanded per start (20000 by default).
 `make astar ALPHA=100` runs it on the Boston data.
+
+`make greedy-astar-report-comparison` (`src/report_comparison.py`) runs
+greedy and A* over several settings and compares them:
+
+- max stations 5, 10 and 20 (greedy and A*)
+- turn limit 20°, 30° and 45° (greedy and A*)
+- alpha 0, 30, 50 and 100 (A* only; greedy ignores alpha)
+
+Settings not being varied stay at 10 stations, 30° and alpha 1. It writes
+`output/greedy-astar-report/report.txt`, with a greedy section and an A*
+section holding one table per sweep (hours saved per day and line length in
+km), plus an SVG map of the best line at every point, such as
+`astar-alpha-100.svg`. A point where no line fits the rules shows "no line".
+The full run takes several minutes, mostly A* at the 45° turn limit.
+Each station in a map's list shows its neighborhood (for example
+"2. East Boston · Tract 502 Suffolk (#69)"), read from
+`data/tract_neighborhoods.csv`. That file is committed; rebuild it with
+`python3 scripts/build_neighborhoods.py` if the districts change. Boston
+tracts get the City of Boston's neighborhood ("Boston Neighborhood Boundaries
+Approximated by 2020 Census Tracts", data.boston.gov); tracts outside Boston
+get their town from the Census Bureau geocoder.
 For the small example, pass `--tracts data/districts.csv --trips data/trips.csv`.
 
 ## Data pipeline
@@ -142,6 +163,7 @@ src/main.py                command line: runs annealing, greedy or A*
 src/annealing.py           simulated annealing
 src/greedy.py              greedy best-first search
 src/astar.py               A* search
+src/report_comparison.py   greedy vs A* sweep report
 src/search.py              search problem interface
 src/subwayProblems.py      line rules, step cost, heuristics
 src/subwayMap.py           tracts, trips, nearby tracts
@@ -152,9 +174,11 @@ src/state.py, src/util.py  tract State and shared helpers
 output/                    generated SVG maps (gitignored)
 scripts/parse_data.py      pipeline
 scripts/fetch_raw.sh       downloads and verifies the LODES inputs
+scripts/build_neighborhoods.py  tract -> neighborhood names (data/tract_neighborhoods.csv)
 Makefile                   common commands
 requirements.txt           Python dependencies
 tests/test_astar.py        A* tests
+tests/test_report_comparison.py  sweep report tests
 data/raw/                  LODES inputs (gitignored)
 data/processed/            outputs (gitignored, from make build)
 ```

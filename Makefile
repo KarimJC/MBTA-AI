@@ -11,7 +11,7 @@ SEED ?= 0
 ALPHA ?= 1
 SVG ?= output/proposed-line.svg
 
-.PHONY: help setup fetch build test all clean anneal greedy astar
+.PHONY: help setup fetch build test all clean anneal greedy astar greedy-astar-report-comparison
 
 help:
 	@echo "make setup   install Python dependencies (requirements.txt)"
@@ -22,6 +22,9 @@ help:
 	@echo "make anneal  run simulated annealing (SEED=0 SVG=output/proposed-line.svg)"
 	@echo "make greedy  run greedy search (SVG=output/proposed-line.svg)"
 	@echo "make astar   run A* search (ALPHA=1 SVG=output/proposed-line.svg)"
+	@echo "make greedy-astar-report-comparison"
+	@echo "            sweep greedy and A* over stations, turn limit and alpha"
+	@echo "            (writes output/greedy-astar-report/report.txt and maps)"
 	@echo "make clean   delete generated files in data/processed/"
 
 setup:
@@ -52,6 +55,9 @@ greedy: $(PROCESSED)
 
 astar: $(PROCESSED)
 	$(PYTHON) src/main.py --algorithm astar --alpha $(ALPHA) --svg $(SVG)
+
+greedy-astar-report-comparison: $(PROCESSED)
+	$(PYTHON) src/report_comparison.py
 
 clean:
 	rm -f $(OUTPUT_DIR)/districts.csv $(OUTPUT_DIR)/trips.csv $(OUTPUT_DIR)/district_lookup.csv $(OUTPUT_DIR)/build_metadata.json
