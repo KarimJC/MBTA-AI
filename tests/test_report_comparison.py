@@ -1,4 +1,4 @@
-"""Tests for the greedy vs A* sweep report (src/report_comparison.py)."""
+"""Tests for the greedy, A* and annealing sweep report (src/report_comparison.py)."""
 
 import sys
 import tempfile
@@ -9,10 +9,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from annealing import anneal_line  # noqa: E402
 from astar import astar_line  # noqa: E402
 from greedy import greedy_line  # noqa: E402
 from dataParser import parseNeighborhoods  # noqa: E402
-from report_comparison import format_report, format_table, run_sweeps  # noqa: E402
+from report_comparison import (  # noqa: E402
+    DEFAULT_TURN_DEGREES, MIN_RADIUS_KM, format_report, format_table, run_point, run_sweeps,
+)
 from test_astar import small_map  # noqa: E402
 from util import lineLength  # noqa: E402
 
@@ -23,6 +26,15 @@ SWEEPS = (
     ("max-stations", "Max stations", "max_stations", (3, 4, 30), ("greedy", "astar")),
     ("alpha", "Alpha", "alpha", (0, 100), ("astar",)),
 )
+
+ANNEAL_SWEEPS = (
+    ("max-stations", "Max stations", "max_stations", (3, 4, 30),
+     ("greedy", "astar", "anneal")),
+    ("alpha", "Alpha", "alpha", (0, 100), ("astar",)),
+)
+ITERATIONS = 50
+RESTARTS = 1
+SEED = 3
 
 
 class ReportComparisonTest(unittest.TestCase):
@@ -102,6 +114,83 @@ class ReportComparisonTest(unittest.TestCase):
         self.assertEqual(len(body), 3)
         self.assertTrue(body[-1].startswith("30"))
         self.assertIn("no line", body[-1])
+
+
+class AnnealReportTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.map = small_map()
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.out_dir = Path(cls.tmp.name)
+        cls.neighborhoods = {s.id: f"Place {s.id}" for s in cls.map.states}
+        cls.results = run_sweeps(cls.map, cls.out_dir, ANNEAL_SWEEPS, log=lambda *_: None,
+                                 neighborhoods=cls.neighborhoods, algorithms=("anneal",),
+                                 seed=SEED, iterations=ITERATIONS, restarts=RESTARTS)
+        cls.report = format_report(cls.results, seed=SEED, iterations=ITERATIONS,
+                                   restarts=RESTARTS)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def rows(self):
+        return next(rows for (sweep, rows) in self.results["anneal"]
+                    if sweep[0] == "max-stations")
+
+    def test_only_selected_algorithms_run(self):
+        self.assertEqual(list(self.results), ["anneal"])
+        self.assertEqual([sweep[0] for sweep, _ in self.results["anneal"]], ["max-stations"])
+        names = [path.name for path in self.out_dir.glob("*.svg")]
+        self.assertFalse([n for n in names if n.startswith(("greedy-", "astar-"))], names)
+
+    def test_rows_match_direct_runs(self):
+        for row in self.rows():
+            line, score = anneal_line(self.map, int(row.value), seed=SEED,
+                                      iterations=ITERATIONS, restarts=RESTARTS,
+                                      min_radius_km=MIN_RADIUS_KM,
+                                      max_turn_degrees=DEFAULT_TURN_DEGREES)
+            self.assertEqual(row.line, line)
+            self.assertAlmostEqual(row.hours_saved, score)
+            self.assertAlmostEqual(row.km, lineLength(line))
+
+    def test_lines_may_be_shorter_than_cap(self):
+        for row in self.rows():
+            self.assertIsNotNone(row.line, row.value)
+            self.assertGreaterEqual(len(row.line), 2)
+            self.assertLessEqual(len(row.line), row.value)
+
+    def test_map_for_every_point(self):
+        for row in self.rows():
+            path = self.out_dir / f"anneal-max-stations-{row.value:g}.svg"
+            self.assertTrue(path.exists(), path.name)
+            svg = path.read_text()
+            for number, station in enumerate(row.line, 1):
+                self.assertIn(f"{number}. Place {station.id} · {station.name}", svg)
+
+    def test_report_text(self):
+        self.assertTrue(self.report.startswith("Simulated annealing report\n"))
+        self.assertIn("\nSimulated annealing\n===================", self.report)
+        self.assertIn(f"seed {SEED}", self.report)
+        self.assertIn("Stations", self.report)
+        for text in ("alpha", "(A* only)", "\nGreedy\n", "exactly that many stations"):
+            self.assertNotIn(text, self.report)
+
+    def test_stations_column_only_for_anneal(self):
+        rows = self.rows()
+        header, _, *body = format_table("Max stations", rows, stations=True).splitlines()
+        self.assertTrue(header.endswith("Stations"))
+        self.assertEqual(len(body), len(rows))
+        for line, row in zip(body, rows):
+            self.assertTrue(line.endswith(str(len(row.line))), line)
+        self.assertNotIn("Stations", format_table("Max stations", rows, stations=False))
+
+    def test_run_point_anneal_uses_seed(self):
+        expected = anneal_line(self.map, 4, seed=SEED, iterations=ITERATIONS,
+                               restarts=RESTARTS, min_radius_km=MIN_RADIUS_KM,
+                               max_turn_degrees=45.0)
+        actual = run_point(self.map, "anneal", 4, 45.0, 1.0, seed=SEED,
+                           iterations=ITERATIONS, restarts=RESTARTS)
+        self.assertEqual(actual, expected)
 
 
 if __name__ == "__main__":

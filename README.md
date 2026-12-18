@@ -76,6 +76,15 @@ Approximated by 2020 Census Tracts", data.boston.gov); tracts outside Boston
 get their town from the Census Bureau geocoder.
 For the small example, pass `--tracts data/districts.csv --trips data/trips.csv`.
 
+`make anneal-report-comparison` runs the same script for simulated annealing
+only: max stations 5, 10 and 20 and turn limit 20°, 30° and 45° (no alpha
+sweep, since annealing ignores alpha). It writes `output/anneal-report/`, with
+`report.txt` and a map per point such as `anneal-turn-limit-45.svg`. Annealing
+may keep fewer stations than the cap, so its tables add a Stations column, and
+the report shows the seed used; pass another with
+`make anneal-report-comparison SEED=3`. Each point is a full all-starts run, so
+expect about 6-10 minutes in total, with 20 stations the slowest.
+
 ## Data pipeline
 
 This part turns LODES commuting data into the two files the search code reads.
@@ -163,7 +172,7 @@ src/main.py                command line: runs annealing, greedy or A*
 src/annealing.py           simulated annealing
 src/greedy.py              greedy best-first search
 src/astar.py               A* search
-src/report_comparison.py   greedy vs A* sweep report
+src/report_comparison.py   greedy, A* and annealing sweep report
 src/search.py              search problem interface
 src/subwayProblems.py      line rules, step cost, heuristics
 src/subwayMap.py           tracts, trips, nearby tracts
