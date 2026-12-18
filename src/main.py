@@ -5,6 +5,7 @@ from pathlib import Path
 from annealing import anneal_line
 from astar import MAX_EXPANSIONS as ASTAR_MAX_EXPANSIONS, astar_line
 from greedy import MAX_EXPANSIONS as GREEDY_MAX_EXPANSIONS, greedy_line
+from qlearning import EPISODES, FEATURE_NAMES, rl_line
 from subwayProblems import ALPHA, MAX_TURN_DEGREES, MIN_RADIUS_KM
 from dataParser import parseTracts, parseTrips
 from line_svg import write_line_svg
@@ -14,7 +15,7 @@ from util import lineLength
 
 def main():
     parser = argparse.ArgumentParser(description="Optimize a proposed Boston subway line.")
-    parser.add_argument("--algorithm", choices=("anneal", "greedy", "astar"), default="anneal",
+    parser.add_argument("--algorithm", choices=("anneal", "greedy", "astar", "rl"), default="anneal",
                         help="search method (default: anneal)")
     parser.add_argument("--tracts", default="data/processed/districts.csv")
     parser.add_argument("--trips", default="data/processed/trips.csv")
@@ -33,6 +34,10 @@ def main():
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--iterations", type=int, default=5000, help="proposals per restart")
     parser.add_argument("--restarts", type=int, default=8)
+    parser.add_argument("--episodes", type=int, default=EPISODES,
+                        help=f"rl: training episodes (default: {EPISODES})")
+    parser.add_argument("--curve", type=Path,
+                        help="rl: write each training episode's return to this CSV")
     parser.add_argument("--svg", type=Path,
                         help="write the route map to this path, e.g. output/line.svg")
     args = parser.parse_args()
@@ -42,6 +47,8 @@ def main():
             parser.error(f"{flag} must be finite and positive")
     if args.max_expansions is not None and args.max_expansions < 1:
         parser.error("--max-expansions must be at least 1")
+    if args.episodes < 1:
+        parser.error("--episodes must be at least 1")
     if not math.isfinite(args.alpha) or args.alpha < 0:
         parser.error("--alpha must be finite and not negative")
 
@@ -67,6 +74,18 @@ def main():
                 alpha=args.alpha,
                 max_expansions=args.max_expansions or ASTAR_MAX_EXPANSIONS,
             )
+        elif args.algorithm == "rl":
+            line, score, training = rl_line(
+                subway_map, args.max_stations, start=start, seed=args.seed,
+                episodes=args.episodes,
+                min_radius_km=args.min_radius, max_turn_degrees=args.max_turn,
+            )
+            print("Learned weights: " + ", ".join(
+                f"{name} {weight:+.2f}" for name, weight in zip(FEATURE_NAMES, training.weights)))
+            if args.curve is not None:
+                args.curve.parent.mkdir(parents=True, exist_ok=True)
+                args.curve.write_text("episode,return_percent\n" + "".join(
+                    f"{i},{r:.4f}\n" for i, r in enumerate(training.returns, 1)))
         else:
             line, score = anneal_line(
                 subway_map, args.max_stations, start=start,

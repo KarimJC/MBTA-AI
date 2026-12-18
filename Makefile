@@ -9,9 +9,10 @@ PROCESSED = $(OUTPUT_DIR)/districts.csv $(OUTPUT_DIR)/trips.csv
 # Search defaults (override on the command line, e.g. make anneal SEED=42)
 SEED ?= 0
 ALPHA ?= 1
+EPISODES ?= 3000
 SVG ?= output/proposed-line.svg
 
-.PHONY: help setup fetch build test all clean anneal greedy astar greedy-astar-report-comparison anneal-report-comparison
+.PHONY: help setup fetch build test all clean anneal greedy astar rl greedy-astar-report-comparison anneal-report-comparison
 
 help:
 	@echo "make setup   install Python dependencies (requirements.txt)"
@@ -22,6 +23,7 @@ help:
 	@echo "make anneal  run simulated annealing (SEED=0 SVG=output/proposed-line.svg)"
 	@echo "make greedy  run greedy search (SVG=output/proposed-line.svg)"
 	@echo "make astar   run A* search (ALPHA=1 SVG=output/proposed-line.svg)"
+	@echo "make rl      run approximate Q-learning (SEED=0 EPISODES=3000 SVG=output/proposed-line.svg)"
 	@echo "make greedy-astar-report-comparison"
 	@echo "            sweep greedy and A* over stations, turn limit and alpha"
 	@echo "            (writes output/greedy-astar-report/report.txt and maps)"
@@ -58,6 +60,9 @@ greedy: $(PROCESSED)
 
 astar: $(PROCESSED)
 	$(PYTHON) src/main.py --algorithm astar --alpha $(ALPHA) --svg $(SVG)
+
+rl: $(PROCESSED)
+	$(PYTHON) src/main.py --algorithm rl --seed $(SEED) --episodes $(EPISODES) --svg $(SVG)
 
 greedy-astar-report-comparison: $(PROCESSED)
 	$(PYTHON) src/report_comparison.py

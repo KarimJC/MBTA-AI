@@ -15,6 +15,7 @@ CS 4100 final project (team MBTAI: Luis Sarmiento, Hanning Lu, Karim Camara). Th
 python src/main.py --seed 0 --svg output/proposed-line.svg              # simulated annealing
 python src/main.py --algorithm greedy --svg output/greedy-line.svg      # greedy search
 python src/main.py --algorithm astar --svg output/astar-line.svg        # A* search
+python src/main.py --algorithm rl --svg output/rl-line.svg              # approximate Q-learning
 ```
 
 The optimizer defaults to the Boston data in `data/processed/` (run `make build` first; `make anneal` does this automatically). Every algorithm
@@ -53,6 +54,22 @@ full line it reaches is the cheapest from that start. A step costs
 greedy, it keeps the start whose line saves the most person-hours per day.
 `--max-expansions` caps the lines expanded per start (20000 by default).
 `make astar ALPHA=100` runs it on the Boston data.
+
+`--algorithm rl` runs approximate Q-learning (`qlearning.py`). Building a
+line is an episode: the state is the partial line, an action is any station
+the line rules allow next, and the reward is the extra time that station
+saves, as a percent of all walking time. Rewards add up to the line's time
+saved, so the agent maximizes the same objective as the other searches.
+Q(line, station) is a weighted sum of features (demand the station newly
+serves, toward the line and toward unserved tracts; segment length; turn;
+how many legal next stations it leaves; stations remaining; distance from
+the center), learned with epsilon-greedy Q-learning. After training, the
+policy builds a line from every start (or from `--start`) by always taking
+the station with the highest Q, and the line that saves the most time is
+kept. It cannot back up, so a line may dead-end before `--max-stations`.
+Use `--episodes` (3000 by default) and `--seed`; `--curve PATH` writes each
+training episode's return to a CSV for a learning curve, and the learned
+weights are printed. `make rl` runs it on the Boston data.
 
 `make greedy-astar-report-comparison` (`src/report_comparison.py`) runs
 greedy and A* over several settings and compares them:
@@ -168,10 +185,11 @@ Replace `{date downloaded}` with the date you ran `make fetch`.
 #### Files
 
 ```
-src/main.py                command line: runs annealing, greedy or A*
+src/main.py                command line: runs annealing, greedy, A* or RL
 src/annealing.py           simulated annealing
 src/greedy.py              greedy best-first search
 src/astar.py               A* search
+src/qlearning.py           approximate Q-learning
 src/report_comparison.py   greedy, A* and annealing sweep report
 src/search.py              search problem interface
 src/subwayProblems.py      line rules, step cost, heuristics
