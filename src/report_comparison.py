@@ -70,12 +70,13 @@ def run_point(subway_map, algorithm, max_stations, max_turn, alpha, seed=0,
 
 def run_sweeps(subway_map, out_dir, sweeps=SWEEPS, log=print, neighborhoods=None,
                algorithms=DEFAULT_ALGORITHMS, seed=0, iterations=ANNEAL_ITERATIONS,
-               restarts=ANNEAL_RESTARTS):
+               restarts=ANNEAL_RESTARTS, basemap=None):
     """
     Run every sweep. Returns {algorithm: [(sweep, [Result, ...]), ...]} and
     writes an SVG map for every point that has a line.
 
       neighborhoods: optional dict tract id -> neighborhood, shown on the maps
+      basemap: optional path of the picture under the maps (data/basemap.png)
       algorithms: which algorithms to run (those a sweep lists and this allows)
       seed, iterations, restarts: simulated annealing settings
     """
@@ -106,7 +107,7 @@ def run_sweeps(subway_map, out_dir, sweeps=SWEEPS, log=print, neighborhoods=None
                     write_line_svg(path, subway_map.states, line, score,
                                    f"person-hours/day saved · {ALGORITHM_NAMES[algorithm]}, "
                                    f"{slug.replace('-', ' ')} {value:g}",
-                                   neighborhoods)
+                                   neighborhoods, basemap)
                 log(f"{ALGORITHM_NAMES[algorithm]:6} {slug} {value:g}: "
                     + (f"{score:,.0f} h/day, {row.km:.2f} km"
                        + (f", {len(line)} stations" if algorithm == "anneal" else "")
@@ -180,6 +181,8 @@ def main():
     parser.add_argument("--lookup", default="data/processed/district_lookup.csv")
     parser.add_argument("--neighborhoods", default="data/tract_neighborhoods.csv",
                         help="tract neighborhood names for the maps (skipped if missing)")
+    parser.add_argument("--basemap", default="data/basemap.png",
+                        help="tract and water outlines for the maps (skipped if missing)")
     parser.add_argument("--out-dir", type=Path, default=Path("output/greedy-astar-report"),
                         help="where to write report.txt and the SVG maps")
     parser.add_argument("--algorithms", nargs="+", choices=list(ALGORITHM_NAMES),
@@ -205,8 +208,13 @@ def main():
     except FileNotFoundError as error:
         print(f"No neighborhood names on the maps ({error.filename} not found)")
         neighborhoods = None
+    # Tract and water outlines under the maps (Boston data only).
+    basemap = args.basemap if args.tracts == parser.get_default("tracts") else None
+    if basemap and not Path(basemap).exists():
+        print(f"No basemap on the maps ({basemap} not found)")
+        basemap = None
 
-    results = run_sweeps(subway_map, args.out_dir, neighborhoods=neighborhoods,
+    results = run_sweeps(subway_map, args.out_dir, neighborhoods=neighborhoods, basemap=basemap,
                          algorithms=args.algorithms, seed=args.seed,
                          iterations=args.iterations, restarts=args.restarts)
     report = args.out_dir / "report.txt"

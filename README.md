@@ -84,13 +84,22 @@ section holding one table per sweep (hours saved per day and line length in
 km), plus an SVG map of the best line at every point, such as
 `astar-alpha-100.svg`. A point where no line fits the rules shows "no line".
 The full run takes several minutes, mostly A* at the 45° turn limit.
-Each station in a map's list shows its neighborhood (for example
-"2. East Boston · Tract 502 Suffolk (#69)"), read from
-`data/tract_neighborhoods.csv`. That file is committed; rebuild it with
-`python3 scripts/build_neighborhoods.py` if the districts change. Boston
+Each station on a map is labeled with its neighborhood (for example "East
+Boston"), and hovering over it shows its tract (for example "2. Tract 502
+Suffolk (#69)"). Neighborhoods come from `data/tract_neighborhoods.csv`,
+which is committed; rebuild it with `python3 scripts/build_neighborhoods.py`
+if the districts change. Boston
 tracts get the City of Boston's neighborhood ("Boston Neighborhood Boundaries
 Approximated by 2020 Census Tracts", data.boston.gov); tracts outside Boston
 get their town from the Census Bureau geocoder.
+
+Every Boston map (from `main.py --svg` and the report) is drawn in an MBTA
+style (a yellow line, white station dots, larger termini) over the water
+(harbor, rivers, ponds) from `data/basemap.png`, and is titled with the
+algorithm that found the line. The basemap is U.S. Census Bureau TIGER data
+(2020 areal hydrography, public domain), drawn once into a fixed picture of
+the 5 km Boston districts. If the districts change, the picture no longer
+lines up and must be redrawn.
 For the small example, pass `--tracts data/districts.csv --trips data/trips.csv`.
 
 `make anneal-report-comparison` runs the same script for simulated annealing
@@ -202,6 +211,7 @@ output/                    generated SVG maps (gitignored)
 scripts/parse_data.py      pipeline
 scripts/fetch_raw.sh       downloads and verifies the LODES inputs
 scripts/build_neighborhoods.py  tract -> neighborhood names (data/tract_neighborhoods.csv)
+data/basemap.png           water picture under the Boston maps
 Makefile                   common commands
 requirements.txt           Python dependencies
 tests/test_astar.py        A* tests

@@ -7,10 +7,15 @@ from astar import MAX_EXPANSIONS as ASTAR_MAX_EXPANSIONS, astar_line
 from greedy import MAX_EXPANSIONS as GREEDY_MAX_EXPANSIONS, greedy_line
 from qlearning import EPISODES, FEATURE_NAMES, rl_line
 from subwayProblems import ALPHA, MAX_TURN_DEGREES, MIN_RADIUS_KM
-from dataParser import parseTracts, parseTrips
+from dataParser import parseNeighborhoods, parseTracts, parseTrips
 from line_svg import write_line_svg
 from subwayMap import Map
 from util import lineLength
+
+NEIGHBORHOODS = "data/tract_neighborhoods.csv"  # from scripts/build_neighborhoods.py
+BASEMAP = "data/basemap.png"                    # Census TIGER tracts and water
+ALGORITHM_NAMES = {"anneal": "Annealing", "greedy": "Greedy", "astar": "A*",
+                   "rl": "Q-learning"}
 
 
 def main():
@@ -97,7 +102,14 @@ def main():
         score_label = (f"person-hours/day saved · average commute {line_minutes:.1f} min "
                        f"(walking only: {walk_minutes:.1f} min)")
         if args.svg is not None:
-            write_line_svg(args.svg, states, line, score, score_label)
+            map_label = f"{score_label} · {ALGORITHM_NAMES[args.algorithm]}"
+            # Neighborhood names and the basemap belong to the Boston data only.
+            boston = args.tracts == parser.get_default("tracts")
+            neighborhoods = (parseNeighborhoods("data/processed/district_lookup.csv",
+                                                NEIGHBORHOODS) if boston else None)
+            basemap = BASEMAP if boston and Path(BASEMAP).exists() else None
+            write_line_svg(args.svg, states, line, score, map_label,
+                           neighborhoods=neighborhoods, basemap=basemap)
     except (OSError, ValueError) as error:
         parser.error(str(error))
 
