@@ -1,4 +1,4 @@
-# MBTA-AI
+# MBTA-AI (CS4100)
 
 Plan a new Boston subway line from scratch using search over
 census tracts and the travel demand between them.
